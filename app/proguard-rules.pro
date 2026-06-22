@@ -1,0 +1,5 @@
+-keep class com.example.mkulimabora.network.** { *; }
+-keepattributes Signature
+-keepattributes *Annotation*
+-dontwarn okhttp3.**
+-dontwarn okio.**

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "112359063236",
+    "project_id": "mkulima-bora-1ff7b",
+    "storage_bucket": "mkulima-bora-1ff7b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:112359063236:android:e4df7517eeedc30b50d391",
+        "android_client_info": {
+          "package_name": "com.example.mkulimabora"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBnzCk-8YeRoyrHXj4--Dxn9WblItF-6sM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
