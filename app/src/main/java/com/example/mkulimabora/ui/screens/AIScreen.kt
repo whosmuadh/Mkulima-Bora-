@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -26,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.mkulimabora.data.UserPrefs
 import com.example.mkulimabora.ui.theme.*
 import kotlinx.coroutines.launch
 
@@ -37,8 +39,11 @@ fun AIScreen(onBack: () -> Unit) {
     val isLoading by viewModel.isLoading.collectAsState()
     var inputText by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
     val keyboardController = LocalSoftwareKeyboardController.current
+    
+    val context = LocalContext.current
+    val userPrefs = remember { UserPrefs(context) }
+    val location by userPrefs.userLocation.collectAsState(initial = "Nairobi, Kenya")
 
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) {
@@ -101,7 +106,7 @@ fun AIScreen(onBack: () -> Unit) {
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                         keyboardActions = KeyboardActions(onSend = {
                             if (inputText.isNotBlank() && !isLoading) {
-                                viewModel.sendMessage(inputText.trim())
+                                viewModel.sendMessage(inputText.trim(), location = location)
                                 inputText = ""
                                 keyboardController?.hide()
                             }
@@ -114,7 +119,7 @@ fun AIScreen(onBack: () -> Unit) {
                     FloatingActionButton(
                         onClick = {
                             if (inputText.isNotBlank() && !isLoading) {
-                                viewModel.sendMessage(inputText.trim())
+                                viewModel.sendMessage(inputText.trim(), location = location)
                                 inputText = ""
                                 keyboardController?.hide()
                             }
@@ -146,7 +151,7 @@ fun AIScreen(onBack: () -> Unit) {
                             SuggestionChip(
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                                 onClick = {
-                                    viewModel.sendMessage(suggestion)
+                                    viewModel.sendMessage(suggestion, location = location)
                                 },
                                 label = { Text(suggestion, style = MaterialTheme.typography.bodySmall) },
                                 icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp)) }
@@ -182,8 +187,7 @@ fun ChatBubble(message: UiChatMessage) {
             Box(
                 modifier = Modifier
                     .size(32.dp)
-                    .background(PrimaryGreen, CircleShape)
-                    .padding(end = 8.dp),
+                    .background(PrimaryGreen, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Text("🤖", fontSize = 16.sp)

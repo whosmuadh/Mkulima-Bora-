@@ -69,6 +69,7 @@ dependencies {
     implementation(libs.camera.view)
     implementation(libs.accompanist.permissions)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.lifecycle.viewmodel.compose)
 
     // Firebase
@@ -79,6 +80,7 @@ dependencies {
     implementation(libs.firebase.ai)
     implementation(libs.firebase.functions)
     implementation(libs.play.services.auth)
+    implementation(libs.play.services.location)
 
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))

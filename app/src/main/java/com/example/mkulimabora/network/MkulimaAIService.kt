@@ -44,9 +44,17 @@ object MkulimaAIService {
     /**
      * Sends a text prompt to the cloud for farming advice.
      */
-    suspend fun getAdvice(userPrompt: String): Result<String> {
+    suspend fun getAdvice(
+        userPrompt: String,
+        location: String? = null,
+        weather: String? = null
+    ): Result<String> {
         return try {
-            val fullPrompt = "$farmingSystemPrompt\n\nUser Question: $userPrompt"
+            val context = buildString {
+                if (location != null) append("Location: $location\n")
+                if (weather != null) append("Current Weather: $weather\n")
+            }
+            val fullPrompt = "$farmingSystemPrompt\n\n$context\nUser Question: $userPrompt"
             val result = functions
                 .getHttpsCallable("getMkulimaAdvice")
                 .call(mapOf("prompt" to fullPrompt))

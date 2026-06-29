@@ -12,8 +12,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.mkulimabora.data.FirestoreService
-import com.example.mkulimabora.ui.theme.*
+import com.example.mkulimabora.ui.theme.PrimaryGreen
+import com.example.mkulimabora.ui.theme.PrimaryGreenDark
+import java.text.SimpleDateFormat
+import java.util.*
 
+/**
+ * Screen displaying the history of AI plant diagnoses.
+ */
 @Composable
 fun HistoryScreen() {
     var history by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
@@ -25,8 +31,13 @@ fun HistoryScreen() {
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        Text("AI Diagnosis History", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = PrimaryGreenDark)
-        Spacer(Modifier.height(16.dp))
+        Text(
+            text = "AI Diagnosis History", 
+            fontWeight = FontWeight.Bold, 
+            fontSize = 20.sp, 
+            color = PrimaryGreenDark
+        )
+        Spacer(modifier = Modifier.height(16.dp))
 
         if (isLoading) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -42,16 +53,28 @@ fun HistoryScreen() {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        )
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             val diagnosis = item["diagnosis"] as? String ?: ""
-                            Text("Diagnosis:", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = PrimaryGreen)
-                            Text(diagnosis, fontSize = 14.sp, maxLines = 3)
+                            Text(
+                                text = "Diagnosis:", 
+                                fontWeight = FontWeight.Bold, 
+                                fontSize = 12.sp, 
+                                color = PrimaryGreen
+                            )
+                            Text(text = diagnosis, fontSize = 14.sp, maxLines = 3)
                             
                             val ts = item["timestamp"] as? Long ?: 0L
-                            val date = java.text.SimpleDateFormat("dd MMM yyyy, HH:mm", java.util.Locale.getDefault()).format(java.util.Date(ts))
-                            Text(date, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.End))
+                            val date = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(Date(ts))
+                            Text(
+                                text = date, 
+                                fontSize = 10.sp, 
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, 
+                                modifier = Modifier.align(Alignment.End)
+                            )
                         }
                     }
                 }

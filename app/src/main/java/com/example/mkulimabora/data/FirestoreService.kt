@@ -10,8 +10,8 @@ import kotlinx.coroutines.tasks.await
  */
 object FirestoreService {
 
-    private val db = FirebaseFirestore.getInstance()
-    private val auth = FirebaseAuth.getInstance()
+    private val db: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
+    private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
 
     /**
      * Saves or updates a user's farm profile.
@@ -22,7 +22,7 @@ object FirestoreService {
             "name" to name,
             "farmType" to farmType,
             "location" to location,
-            "updatedAt" to System.currentTimeMillis()
+            "updatedAt" to System.currentTimeMillis(),
         )
         db.collection("users").document(uid).set(profile).await()
     }
@@ -35,7 +35,7 @@ object FirestoreService {
         val scan = mapOf(
             "userId" to uid,
             "diagnosis" to diagnosis,
-            "timestamp" to System.currentTimeMillis()
+            "timestamp" to System.currentTimeMillis(),
         )
         db.collection("scans").add(scan).await()
     }
@@ -49,7 +49,7 @@ object FirestoreService {
             "userId" to uid,
             "role" to role,
             "content" to content,
-            "timestamp" to System.currentTimeMillis()
+            "timestamp" to System.currentTimeMillis(),
         )
         db.collection("chats").add(message).await()
     }

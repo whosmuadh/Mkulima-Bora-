@@ -370,7 +370,9 @@ fun CameraView(onImageCaptured: (File) -> Unit, onClose: () -> Unit) {
                                 cameraExecutor,
                                 object : ImageCapture.OnImageSavedCallback {
                                     override fun onImageSaved(output: ImageCapture.OutputFileResults) {
-                                        onImageCaptured(outputFile)
+                                        ContextCompat.getMainExecutor(context).execute {
+                                            onImageCaptured(outputFile)
+                                        }
                                     }
                                     override fun onError(exc: ImageCaptureException) { exc.printStackTrace() }
                                 }

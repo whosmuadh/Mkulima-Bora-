@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -74,23 +73,17 @@ fun LoginScreen(onLoginSuccess: () -> Unit, onNavigateToRegister: () -> Unit) {
     val isFormValid = email.contains("@") && password.length >= 6
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Top Background
         Box(modifier = Modifier.fillMaxWidth().height(300.dp)
             .background(Brush.verticalGradient(listOf(PrimaryGreenDark, PrimaryGreen))))
         
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(70.dp))
-            
-            // Header
             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("🌿", fontSize = 56.sp)
                 Text("Mkulima Bora", fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, color = Color.White)
                 Text("Your Smart Farming Partner", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
             }
-            
             Spacer(Modifier.height(40.dp))
-            
-            // Login Card
             Card(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
                 shape = RoundedCornerShape(24.dp),
@@ -99,43 +92,25 @@ fun LoginScreen(onLoginSuccess: () -> Unit, onNavigateToRegister: () -> Unit) {
             ) {
                 Column(modifier = Modifier.padding(28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text("Welcome Back", fontWeight = FontWeight.Bold, fontSize = 22.sp, color = PrimaryGreenDark)
-                    
-                    OutlinedTextField(
-                        value = email, 
-                        onValueChange = { email = it },
-                        modifier = Modifier.fillMaxWidth(), 
-                        label = { Text("Email Address") },
+                    OutlinedTextField(value = email, onValueChange = { email = it },
+                        modifier = Modifier.fillMaxWidth(), label = { Text("Email Address") },
                         leadingIcon = { Icon(Icons.Default.Email, null, tint = PrimaryGreen) },
-                        shape = RoundedCornerShape(14.dp), 
-                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp), singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                         keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PrimaryGreen)
-                    )
-                    
-                    OutlinedTextField(
-                        value = password, 
-                        onValueChange = { password = it },
-                        modifier = Modifier.fillMaxWidth(), 
-                        label = { Text("Password") },
+                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PrimaryGreen))
+                    OutlinedTextField(value = password, onValueChange = { password = it },
+                        modifier = Modifier.fillMaxWidth(), label = { Text("Password") },
                         leadingIcon = { Icon(Icons.Default.Lock, null, tint = PrimaryGreen) },
-                        trailingIcon = { 
-                            IconButton(onClick = { showPass = !showPass }) {
-                                Icon(if (showPass) Icons.Default.VisibilityOff else Icons.Default.Visibility, null, tint = PrimaryGreen) 
-                            } 
-                        },
+                        trailingIcon = { IconButton(onClick = { showPass = !showPass }) {
+                            Icon(if (showPass) Icons.Default.VisibilityOff else Icons.Default.Visibility, null, tint = PrimaryGreen) } },
                         visualTransformation = if (showPass) VisualTransformation.None else PasswordVisualTransformation(),
-                        shape = RoundedCornerShape(14.dp), 
-                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp), singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PrimaryGreen)
-                    )
-                    
+                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PrimaryGreen))
                     Spacer(Modifier.height(8.dp))
-                    
-                    Button(
-                        onClick = { 
+                    Button(onClick = { 
                             if (!isFormValid) {
                                 Toast.makeText(context, "Please enter a valid email and 6+ char password", Toast.LENGTH_SHORT).show()
                                 return@Button
@@ -158,56 +133,16 @@ fun LoginScreen(onLoginSuccess: () -> Unit, onNavigateToRegister: () -> Unit) {
                         },
                         modifier = Modifier.fillMaxWidth().height(54.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
-                        shape = RoundedCornerShape(14.dp), 
-                        enabled = !loading
-                    ) {
+                        shape = RoundedCornerShape(14.dp), enabled = !loading) {
                         if (loading) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
                         else Text("Sign In", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     }
-                    
-                    TextButton(onClick = { /* TODO: Forgot pass */ }, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
                         Text("Forgot Password?", color = PrimaryGreen, fontWeight = FontWeight.Medium)
                     }
                 }
             }
-            
             Spacer(Modifier.height(24.dp))
-            
-            // Social Login Divider
-            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-                HorizontalDivider(modifier = Modifier.weight(1f), color = Color.Gray.copy(alpha = 0.3f))
-                Text(" OR ", modifier = Modifier.padding(horizontal = 16.dp), color = Color.Gray, fontSize = 12.sp)
-                HorizontalDivider(modifier = Modifier.weight(1f), color = Color.Gray.copy(alpha = 0.3f))
-            }
-            
-            Spacer(Modifier.height(24.dp))
-            
-            // Google Sign In (UI Only for now as per request)
-            OutlinedButton(
-                onClick = { Toast.makeText(context, "Google Sign-In coming soon!", Toast.LENGTH_SHORT).show() },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(54.dp),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, Color.Gray.copy(alpha = 0.4f)),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Black)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("G ", fontWeight = FontWeight.ExtraBold, color = Color(0xFF4285F4), fontSize = 20.sp)
-                    Text("Sign in with Google", fontWeight = FontWeight.Medium)
-                }
-            }
-            
-            Spacer(Modifier.height(16.dp))
-            
-            // Guest Access
-            TextButton(
-                onClick = onLoginSuccess, // Temporary guest bypass
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            ) {
-                Text("Continue as Guest", color = PrimaryGreenDark, fontWeight = FontWeight.SemiBold)
-            }
-            
-            Spacer(Modifier.height(30.dp))
-            
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 Text("Don't have an account? ", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton(onClick = onNavigateToRegister, contentPadding = PaddingValues(0.dp)) {
@@ -215,11 +150,6 @@ fun LoginScreen(onLoginSuccess: () -> Unit, onNavigateToRegister: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(40.dp))
-        }
-        
-        // Loading Overlay
-        if (loading) {
-            Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.1f)).clickable(enabled = false) {})
         }
     }
 }
@@ -251,7 +181,6 @@ fun RegisterScreen(onRegisterSuccess: () -> Unit, onNavigateToLogin: () -> Unit)
                 Text("Join thousands of farmers today", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
             }
         }
-        
         Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             OutlinedTextField(value = name, onValueChange = { name = it }, modifier = Modifier.fillMaxWidth(),
                 label = { Text("Full Name") }, leadingIcon = { Icon(Icons.Default.Person, null, tint = PrimaryGreen) },
@@ -259,28 +188,24 @@ fun RegisterScreen(onRegisterSuccess: () -> Unit, onNavigateToLogin: () -> Unit)
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PrimaryGreen))
-                
             OutlinedTextField(value = email, onValueChange = { email = it }, modifier = Modifier.fillMaxWidth(),
                 label = { Text("Email Address") }, leadingIcon = { Icon(Icons.Default.Email, null, tint = PrimaryGreen) },
                 shape = RoundedCornerShape(14.dp), singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PrimaryGreen))
-                
             OutlinedTextField(value = location, onValueChange = { location = it }, modifier = Modifier.fillMaxWidth(),
                 label = { Text("County / Location") }, leadingIcon = { Icon(Icons.Default.LocationOn, null, tint = PrimaryGreen) },
                 shape = RoundedCornerShape(14.dp), singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PrimaryGreen))
-                
             OutlinedTextField(value = farmType, onValueChange = { farmType = it }, modifier = Modifier.fillMaxWidth(),
                 label = { Text("Farm Category (e.g. Poultry, Maize)") }, leadingIcon = { Icon(Icons.Default.Grass, null, tint = PrimaryGreen) },
                 shape = RoundedCornerShape(14.dp), singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PrimaryGreen))
-                
             OutlinedTextField(value = password, onValueChange = { password = it }, modifier = Modifier.fillMaxWidth(),
                 label = { Text("Password (min 6 characters)") }, leadingIcon = { Icon(Icons.Default.Lock, null, tint = PrimaryGreen) },
                 trailingIcon = { IconButton(onClick = { showPass = !showPass }) {
@@ -290,11 +215,8 @@ fun RegisterScreen(onRegisterSuccess: () -> Unit, onNavigateToLogin: () -> Unit)
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PrimaryGreen))
-            
             Spacer(Modifier.height(12.dp))
-            
-            Button(
-                onClick = {
+            Button(onClick = {
                     if (email.isBlank() || password.length < 6 || name.isBlank()) {
                         Toast.makeText(context, "Please fill all fields (password min 6 chars)", Toast.LENGTH_SHORT).show()
                         return@Button
@@ -309,7 +231,6 @@ fun RegisterScreen(onRegisterSuccess: () -> Unit, onNavigateToLogin: () -> Unit)
                                     onRegisterSuccess()
                                 } catch (e: Exception) {
                                     loading = false
-                                    Toast.makeText(context, "Auth success, but profile save failed: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
                                     onRegisterSuccess() // Still proceed
                                 }
                             }
@@ -321,13 +242,10 @@ fun RegisterScreen(onRegisterSuccess: () -> Unit, onNavigateToLogin: () -> Unit)
                 },
                 modifier = Modifier.fillMaxWidth().height(54.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
-                shape = RoundedCornerShape(14.dp), 
-                enabled = !loading
-            ) {
+                shape = RoundedCornerShape(14.dp), enabled = !loading) {
                 if (loading) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
                 else Text("Create Account", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
-            
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 Text("Already have an account? ", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton(onClick = onNavigateToLogin, contentPadding = PaddingValues(0.dp)) {
@@ -541,7 +459,6 @@ fun SettingsScreen(isDark: Boolean, onToggleDark: (Boolean) -> Unit, onBack: () 
 }
 
 // ── PLACEHOLDERS ─────────────────────────────────────────────────────────────
-@Composable fun WeatherScreen() = PlaceholderScreen("🌤️", "Weather", "Full weather forecasts coming soon")
 @Composable fun CommunityScreen() = PlaceholderScreen("👨‍🌾", "Community", "Connect with farmers across Kenya")
 @Composable fun CropManagementScreen(onBack: () -> Unit) = PlaceholderScreen("🌱", "My Crops", "Manage your farm records and crop calendar")
 @Composable fun RecordsScreen(onBack: () -> Unit) = PlaceholderScreen("📋", "Farm Records", "Track your expenses, harvests and income")
