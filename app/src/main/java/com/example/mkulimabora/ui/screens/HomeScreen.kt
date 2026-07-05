@@ -86,14 +86,6 @@ fun HomeScreen(
                     ) {
                         Text("Browse Market", color = PrimaryGreenDark, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     }
-                    OutlinedButton(
-                        onClick = onNavigateToAI,
-                        border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.6f)),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Text("Ask AI", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                    }
                 }
             }
         }
@@ -124,45 +116,6 @@ fun HomeScreen(
                     Spacer(Modifier.height(6.dp))
                     Text(action.label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
                 }
-            }
-        }
-
-        // Weather strip
-        Card(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
-            colors = CardDefaults.cardColors(containerColor = GreenBg),
-            shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, PrimaryGreenMid.copy(alpha = 0.3f))
-        ) {
-            Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Column {
-                    Text("Nairobi, KE", fontWeight = FontWeight.SemiBold, color = PrimaryGreenDark, fontSize = 14.sp)
-                    Text("Light rain · Good for planting 🌱", color = PrimaryGreenLight, fontSize = 12.sp)
-                    Text("Humidity 72% · Wind 14 km/h", color = PrimaryGreenLight, fontSize = 11.sp)
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text("🌦️", fontSize = 32.sp)
-                    Text("22°C", fontWeight = FontWeight.Bold, color = PrimaryGreenDark, fontSize = 22.sp)
-                }
-            }
-        }
-
-        // AI Banner
-        Card(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clickable(onClick = onNavigateToAI),
-            colors = CardDefaults.cardColors(containerColor = PrimaryGreenDark),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(46.dp).background(Color.White.copy(alpha = 0.15f), CircleShape), contentAlignment = Alignment.Center) {
-                    Text("🤖", fontSize = 22.sp)
-                }
-                Spacer(Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Mkulima AI Assistant", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 14.sp)
-                    Text("Ask about crop diseases, prices, planting tips & more", color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
-                }
-                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color.White.copy(alpha = 0.6f))
             }
         }
 

@@ -1,135 +1,100 @@
 package com.example.mkulimabora.ui.screens
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.mkulimabora.data.FirestoreService
 import com.example.mkulimabora.network.MkulimaAIService
+import com.google.firebase.ai.Chat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.UUID
 
+private const val TAG = "MkulimaViewModels"
+
+/**
+ * Chat Message Model for UI
+ */
 data class UiChatMessage(
-    val id: String = java.util.UUID.randomUUID().toString(),
-    val role: String,
+    val id: String = UUID.randomUUID().toString(),
     val content: String,
-    val isLoading: Boolean = false,
-    val imageFile: File? = null
+    val isUser: Boolean,
+    val isError: Boolean = false
 )
 
-class AIViewModel : ViewModel() {
+/**
+ * Professional Conversational Chat ViewModel
+ */
+class ChatViewModel : ViewModel() {
+    // Shared multi-turn session initialized once
+    private var chatSession: Chat = MkulimaAIService.startChatSession()
 
     private val _messages = MutableStateFlow<List<UiChatMessage>>(
-        listOf(
-            UiChatMessage(
-                role = "assistant",
-                content = "👋 Habari! I'm **Mkulima AI**, your personal farming assistant.\n\nI provide predictive insights for planting and disease management.\n\nWhat can I help you with today?"
-            )
-        )
+        listOf(UiChatMessage(content = "Habari! I am Mkulima AI, your smart farming assistant. How can I help you with your farm today?", isUser = false))
     )
     val messages: StateFlow<List<UiChatMessage>> = _messages
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
 
-    init {
-        loadHistory()
-    }
+    /**
+     * Sends a text prompt and handles multi-turn conversation context.
+     * Uses the optimized background service with retry and timeout logic.
+     */
+    fun sendMessage(text: String) {
+        val trimmedText = text.trim()
+        if (trimmedText.isEmpty() || _isLoading.value) return
 
-    private fun loadHistory() {
+        // 1. Add user message to UI immediately
+        val userMsg = UiChatMessage(content = trimmedText, isUser = true)
+        _messages.value = _messages.value + userMsg
+        
+        // Save to Firestore
         viewModelScope.launch {
-            val history = FirestoreService.getChatHistory()
-            if (history.isNotEmpty()) {
-                _messages.value = history.map { 
-                    UiChatMessage(
-                        role = it["role"] as? String ?: "user",
-                        content = it["content"] as? String ?: ""
+            com.example.mkulimabora.data.FirestoreService.saveChatMessage("user", trimmedText, "default_session")
+        }
+        
+        _isLoading.value = true
+
+        // 2. Perform AI request in the background (IO thread)
+        viewModelScope.launch(Dispatchers.IO) {
+            val result = MkulimaAIService.sendMessage(chatSession, trimmedText)
+            
+            // 3. Update UI on the Main thread
+            withContext(Dispatchers.Main) {
+                result.onSuccess { reply ->
+                    // Append AI reply to the history
+                    _messages.value = _messages.value + UiChatMessage(content = reply, isUser = false)
+                    // Save AI response to Firestore
+                    com.example.mkulimabora.data.FirestoreService.saveChatMessage("assistant", reply, "default_session")
+                }.onFailure { error ->
+                    Log.e(TAG, "Chat request failed", error)
+                    _messages.value = _messages.value + UiChatMessage(
+                        content = error.localizedMessage ?: "I encountered a connection issue. Please try again.",
+                        isUser = false,
+                        isError = true
                     )
                 }
+                _isLoading.value = false
             }
         }
     }
 
     /**
-     * Sends message with optional predictive context (location/weather).
+     * Resets the chat history and starts a fresh multi-turn session.
      */
-    fun sendMessage(text: String, location: String? = null, weather: String? = null) {
-        if (text.isBlank()) return
-
-        val userMsg = UiChatMessage(role = "user", content = text)
-        _messages.value = _messages.value + userMsg
-        
-        // Save user message to Firestore
-        viewModelScope.launch { FirestoreService.saveChatMessage("user", text) }
-
-        val loadingMsg = UiChatMessage(role = "assistant", content = "", isLoading = true)
-        _messages.value = _messages.value + loadingMsg
-        _isLoading.value = true
-
-        viewModelScope.launch {
-            // Passing location and weather for predictive planting advice
-            val result = MkulimaAIService.getAdvice(text, location, weather)
-            _messages.value = _messages.value.dropLast(1)
-
-            result.onSuccess { reply ->
-                val assistantMsg = UiChatMessage(role = "assistant", content = reply)
-                _messages.value = _messages.value + assistantMsg
-                // Save AI response to Firestore
-                FirestoreService.saveChatMessage("assistant", reply)
-            }.onFailure { error ->
-                val errorMsg = UiChatMessage(
-                    role = "assistant",
-                    content = "⚠️ Predictive engine unavailable. Error: ${error.message}"
-                )
-                _messages.value = _messages.value + errorMsg
-            }
-            _isLoading.value = false
-        }
-    }
-
     fun clearChat() {
-        _messages.value = listOf(
-            UiChatMessage(
-                role = "assistant",
-                content = "👋 Habari! I'm **Mkulima AI**, your personal farming assistant.\n\nWhat can I help you with today?"
-            )
-        )
+        chatSession = MkulimaAIService.startChatSession()
+        _messages.value = listOf(UiChatMessage(content = "New conversation started. How can I help you now?", isUser = false))
+        _isLoading.value = false
     }
 }
 
-class PlantScanViewModel : ViewModel() {
-
-    private val _scanResult = MutableStateFlow<String?>(null)
-    val scanResult: StateFlow<String?> = _scanResult
-
-    private val _isAnalysing = MutableStateFlow(false)
-    val isAnalysing: StateFlow<Boolean> = _isAnalysing
-
-    private val _error = MutableStateFlow<String?>(null)
-    val error: StateFlow<String?> = _error
-
-    fun analysePlant(imageFile: File) {
-        _isAnalysing.value = true
-        _scanResult.value = null
-        _error.value = null
-
-        viewModelScope.launch {
-            // Predictive insight: Identifying disease from photo via Cloud Function
-            val result = MkulimaAIService.analysePlantImage(imageFile)
-            result.onSuccess { diagnosis ->
-                _scanResult.value = diagnosis
-                // Save to Firestore history
-                FirestoreService.saveScanResult(diagnosis)
-            }.onFailure { error ->
-                _error.value = "Analysis failed: ${error.message}"
-            }
-            _isAnalysing.value = false
-        }
-    }
-
-    fun reset() {
-        _scanResult.value = null
-        _error.value = null
-        _isAnalysing.value = false
-    }
-}
+/**
+ * Plant Doctor logic removed as requested.
+ */

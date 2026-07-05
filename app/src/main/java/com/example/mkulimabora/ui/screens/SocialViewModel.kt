@@ -1,71 +1,53 @@
 package com.example.mkulimabora.ui.screens
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
-import com.example.mkulimabora.data.FarmComment
-import com.example.mkulimabora.data.FarmPost
-import com.example.mkulimabora.data.SampleData
+import androidx.lifecycle.viewModelScope
+import com.example.mkulimabora.data.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
-class SocialViewModel : ViewModel() {
+class CommunityViewModel : ViewModel() {
+    private val _posts = MutableStateFlow<List<CommunityPost>>(emptyList())
+    val posts: StateFlow<List<CommunityPost>> = _posts
 
-    private val _posts = MutableStateFlow(SampleData.posts)
-    val posts: StateFlow<List<FarmPost>> = _posts
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing
 
-    private val _comments = MutableStateFlow<Map<String, List<FarmComment>>>(SampleData.comments)
-    val comments: StateFlow<Map<String, List<FarmComment>>> = _comments
+    private val _currentUserId = MutableStateFlow<String?>(null)
+    val currentUserId: StateFlow<String?> = _currentUserId
 
-    fun toggleLike(postId: String) {
-        _posts.value = _posts.value.map { post ->
-            if (post.id == postId) post.copy(
-                isLiked = !post.isLiked,
-                likes = if (post.isLiked) post.likes - 1 else post.likes + 1
-            ) else post
+    init {
+        _currentUserId.value = CommunityService.getCurrentUserId()
+        observePosts()
+    }
+
+    private fun observePosts() {
+        viewModelScope.launch {
+            CommunityService.getPostsFlow().collectLatest {
+                _posts.value = it
+                _isRefreshing.value = false
+            }
         }
     }
 
-    fun toggleSave(postId: String) {
-        _posts.value = _posts.value.map { post ->
-            if (post.id == postId) post.copy(isSaved = !post.isSaved) else post
+    fun onRefresh() {
+        _isRefreshing.value = true
+        observePosts()
+    }
+
+    fun onLikePost(postId: String) {
+        viewModelScope.launch {
+            CommunityService.toggleLike(postId)
         }
     }
 
-    fun addComment(postId: String, text: String) {
-        val newComment = FarmComment(
-            id = java.util.UUID.randomUUID().toString(),
-            userName = "You",
-            initials = "YO",
-            avatarColor = 0xFF166534,
-            text = text,
-            timeAgo = "Just now"
-        )
-        val updated = _comments.value.toMutableMap()
-        val existing = updated[postId]?.toMutableList() ?: mutableListOf()
-        existing.add(0, newComment)
-        updated[postId] = existing
-        _comments.value = updated
-
-        _posts.value = _posts.value.map { post ->
-            if (post.id == postId) post.copy(comments = post.comments + 1) else post
+    fun onCreatePost(caption: String, imageUri: Uri?, onComplete: () -> Unit) {
+        viewModelScope.launch {
+            CommunityService.createPost(caption, imageUri)
+            onComplete()
         }
-    }
-
-    fun addPost(caption: String, emoji: String, tags: List<String>, productName: String?, productPrice: String?) {
-        val newPost = FarmPost(
-            id = java.util.UUID.randomUUID().toString(),
-            farmerName = "You",
-            initials = "YO",
-            avatarColor = 0xFF166534,
-            location = "My Farm",
-            timeAgo = "Just now",
-            postEmoji = emoji,
-            caption = caption,
-            tags = tags,
-            likes = 0,
-            comments = 0,
-            productName = productName?.ifBlank { null },
-            productPrice = productPrice?.ifBlank { null }
-        )
-        _posts.value = listOf(newPost) + _posts.value
     }
 }

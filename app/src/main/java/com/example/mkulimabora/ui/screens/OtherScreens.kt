@@ -459,7 +459,6 @@ fun SettingsScreen(isDark: Boolean, onToggleDark: (Boolean) -> Unit, onBack: () 
 }
 
 // ── PLACEHOLDERS ─────────────────────────────────────────────────────────────
-@Composable fun CommunityScreen() = PlaceholderScreen("👨‍🌾", "Community", "Connect with farmers across Kenya")
 @Composable fun CropManagementScreen(onBack: () -> Unit) = PlaceholderScreen("🌱", "My Crops", "Manage your farm records and crop calendar")
 @Composable fun RecordsScreen(onBack: () -> Unit) = PlaceholderScreen("📋", "Farm Records", "Track your expenses, harvests and income")
 

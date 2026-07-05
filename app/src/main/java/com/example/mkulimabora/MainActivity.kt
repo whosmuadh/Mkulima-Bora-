@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -20,7 +21,9 @@ import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import com.example.mkulimabora.data.UserPrefs
 import com.example.mkulimabora.ui.screens.*
-import com.example.mkulimabora.ui.theme.*
+import com.example.mkulimabora.ui.theme.PrimaryGreen
+import com.example.mkulimabora.ui.theme.GreenBg
+import com.example.mkulimabora.ui.theme.MkulimaBoraTheme
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 
@@ -77,7 +80,6 @@ fun MainApp(userPrefs: UserPrefs, isDark: Boolean) {
         BottomNavItem("marketplace", Icons.Default.People, "Community"),
         BottomNavItem("ai", Icons.Default.AutoAwesome, "AI"),
         BottomNavItem("weather", Icons.Default.Cloud, "Weather"),
-        BottomNavItem("history", Icons.Default.History, "History"),
         BottomNavItem("profile", Icons.Default.Person, "Profile"),
     )
 
@@ -92,8 +94,9 @@ fun MainApp(userPrefs: UserPrefs, isDark: Boolean) {
                         val selected = currentDestination == item.route
                         NavigationBarItem(
                             icon = { Icon(item.icon, contentDescription = item.label) },
-                            label = { Text(item.label, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal) },
+                            label = { /* No Text */ },
                             selected = selected,
+                            alwaysShowLabel = false,
                             onClick = {
                                 if (currentDestination != item.route) {
                                     navController.navigate(item.route) {
@@ -105,10 +108,8 @@ fun MainApp(userPrefs: UserPrefs, isDark: Boolean) {
                             },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = PrimaryGreen,
-                                selectedTextColor = PrimaryGreen,
                                 indicatorColor = GreenBg,
                                 unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             ),
                         )
                     }
@@ -126,15 +127,11 @@ fun MainApp(userPrefs: UserPrefs, isDark: Boolean) {
                             }
                             "marketplace" -> Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("👨‍🌾", style = MaterialTheme.typography.titleMedium)
-                                Text("  Community Feed", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                                Text("  Community", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                             }
                             "ai" -> Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("🤖", style = MaterialTheme.typography.titleMedium)
                                 Text("  Mkulima AI", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                            }
-                            "scan" -> Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("🔬", style = MaterialTheme.typography.titleMedium)
-                                Text("  Plant Doctor", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                             }
                             "profile" -> Text("My Profile", fontWeight = FontWeight.Bold)
                             else -> Text("Mkulima Bora", fontWeight = FontWeight.Bold)
@@ -187,7 +184,7 @@ fun MainApp(userPrefs: UserPrefs, isDark: Boolean) {
             composable("home") {
                 HomeScreen(
                     userName = userName,
-                    onNavigateToScan = { navController.navigate("scan") },
+                    onNavigateToScan = { /* Removed Scan */ },
                     onNavigateToAI = { navController.navigate("ai") },
                     onNavigateToRecords = { navController.navigate("records") },
                     onNavigateToCrops = { navController.navigate("crops") },
@@ -195,28 +192,9 @@ fun MainApp(userPrefs: UserPrefs, isDark: Boolean) {
                 )
             }
             composable("marketplace") {
-                MarketplaceScreen(
-                    onNavigateToCheckout = { name, price ->
-                        navController.navigate("checkout/${name.replace("/", "-").replace(" ", "_")}/${price.ifBlank { "0" }}")
-                    },
-                )
-            }
-            composable(
-                "checkout/{name}/{price}",
-                arguments = listOf(
-                    navArgument("name") { type = NavType.StringType },
-                    navArgument("price") { type = NavType.StringType },
-                ),
-            ) { back ->
-                CheckoutScreen(
-                    productName = back.arguments?.getString("name")?.replace("_", " ") ?: "",
-                    price = back.arguments?.getString("price") ?: "",
-                    onBack = { navController.popBackStack() },
-                )
+                CommunityScreen()
             }
             composable("ai") { AIScreen(onBack = { navController.popBackStack() }) }
-            composable("history") { HistoryScreen() }
-            composable("scan") { DiseaseScanScreen(onBack = { navController.popBackStack() }) }
             composable("profile") {
                 ProfileScreen(
                     currentImageUri = profileImageUri,
@@ -234,7 +212,6 @@ fun MainApp(userPrefs: UserPrefs, isDark: Boolean) {
                 )
             }
             composable("weather") { WeatherScreen() }
-            composable("community") { CommunityScreen() }
             composable("crops") { CropManagementScreen(onBack = { navController.popBackStack() }) }
             composable("records") { RecordsScreen(onBack = { navController.popBackStack() }) }
         }

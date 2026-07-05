@@ -28,47 +28,18 @@ object FirestoreService {
     }
 
     /**
-     * Saves a plant scan result for history.
-     */
-    suspend fun saveScanResult(diagnosis: String) {
-        val uid = auth.currentUser?.uid ?: return
-        val scan = mapOf(
-            "userId" to uid,
-            "diagnosis" to diagnosis,
-            "timestamp" to System.currentTimeMillis(),
-        )
-        db.collection("scans").add(scan).await()
-    }
-
-    /**
      * Saves a chat message to history.
      */
-    suspend fun saveChatMessage(role: String, content: String) {
+    suspend fun saveChatMessage(role: String, content: String, sessionId: String = "default") {
         val uid = auth.currentUser?.uid ?: return
         val message = mapOf(
             "userId" to uid,
+            "sessionId" to sessionId,
             "role" to role,
             "content" to content,
             "timestamp" to System.currentTimeMillis(),
         )
         db.collection("chats").add(message).await()
-    }
-
-    /**
-     * Fetches the user's previous scans.
-     */
-    suspend fun getScanHistory(): List<Map<String, Any>> {
-        val uid = auth.currentUser?.uid ?: return emptyList()
-        return try {
-            val result = db.collection("scans")
-                .whereEqualTo("userId", uid)
-                .orderBy("timestamp", Query.Direction.DESCENDING)
-                .get()
-                .await()
-            result.documents.mapNotNull { it.data }
-        } catch (e: Exception) {
-            emptyList()
-        }
     }
 
     /**

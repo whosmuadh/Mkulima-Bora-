@@ -1,15 +1,9 @@
 package com.example.mkulimabora.ui.screens
 
 import android.annotation.SuppressLint
-import android.location.Geocoder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,146 +14,121 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.mkulimabora.data.UserPrefs
-import com.example.mkulimabora.network.MkulimaAIService
-import com.example.mkulimabora.ui.theme.*
+import com.example.mkulimabora.network.WeatherRetrofitClient
+import com.example.mkulimabora.ui.theme.PrimaryGreenDark
+import com.example.mkulimabora.ui.theme.PrimaryGreenMid
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.accompanist.permissions.*
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun WeatherScreen() {
-    var weatherData by remember { mutableStateOf<String?>(null) }
-    var isLoading by remember { mutableStateOf(true) }
-    var locationName by remember { mutableStateOf("Fetching location...") }
-    val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val locationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
-    val userPrefs = remember { UserPrefs(context) }
     
-    val locationPermissionState = rememberPermissionState(
-        android.Manifest.permission.ACCESS_COARSE_LOCATION
-    )
+    var temperature by remember { mutableStateOf<Double?>(null) }
+    var weatherCode by remember { mutableStateOf<Int?>(null) }
+    var isLoading by remember { mutableStateOf(false) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    val permissionState = rememberPermissionState(android.Manifest.permission.ACCESS_COARSE_LOCATION)
 
     @SuppressLint("MissingPermission")
-    fun fetchWeatherForCurrentLocation() {
+    fun fetchWeather() {
+        if (!permissionState.status.isGranted) return
+        
         isLoading = true
-        if (locationPermissionState.status.isGranted) {
-            locationClient.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
-                .addOnSuccessListener { location ->
-                    if (location != null) {
-                        scope.launch {
-                            try {
-                                val geocoder = Geocoder(context, Locale.getDefault())
-                                @Suppress("DEPRECATION")
-                                val addresses = geocoder.getFromLocation(location.latitude, location.longitude, 1)
-                                val city = addresses?.firstOrNull()?.locality ?: "Current Location"
-                                locationName = city
-                                userPrefs.saveUserLocation(city)
-                                
-                                val result = MkulimaAIService.getWeatherData(city)
-                                weatherData = result.getOrDefault("Weather insights currently unavailable.")
-                            } catch (e: Exception) {
-                                locationName = "Current Location"
-                                // Fallback to raw coordinates if geocoding fails
-                                val result = MkulimaAIService.getWeatherData("${location.latitude},${location.longitude}")
-                                weatherData = result.getOrDefault("Weather insights currently unavailable.")
-                            }
+        locationClient.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
+            .addOnSuccessListener { location ->
+                if (location != null) {
+                    scope.launch {
+                        try {
+                            val response = WeatherRetrofitClient.service.getCurrentWeather(location.latitude, location.longitude)
+                            temperature = response.current_weather.temperature
+                            weatherCode = response.current_weather.weathercode
+                            errorMsg = null
+                        } catch (e: Exception) {
+                            errorMsg = "Failed to fetch weather: ${e.localizedMessage}"
+                        } finally {
                             isLoading = false
                         }
-                    } else {
-                        locationName = "Location unavailable"
-                        isLoading = false
                     }
-                }
-                .addOnFailureListener {
-                    locationName = "Error fetching location"
+                } else {
+                    errorMsg = "Location unavailable. Please enable GPS."
                     isLoading = false
                 }
-        } else {
-            locationPermissionState.launchPermissionRequest()
-            isLoading = false
-        }
+            }
+            .addOnFailureListener {
+                errorMsg = "Error getting location: ${it.localizedMessage}"
+                isLoading = false
+            }
     }
 
-    LaunchedEffect(locationPermissionState.status.isGranted) {
-        if (locationPermissionState.status.isGranted) {
-            fetchWeatherForCurrentLocation()
-        } else {
-            locationPermissionState.launchPermissionRequest()
+    LaunchedEffect(permissionState.status.isGranted) {
+        if (permissionState.status.isGranted) {
+            fetchWeather()
         }
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(PrimaryGreenDark, PrimaryGreenMid)))
+            .background(Brush.verticalGradient(listOf(PrimaryGreenDark, PrimaryGreenMid))),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        // Header
-        Column(modifier = Modifier.padding(24.dp)) {
-            Text("Weather Hub", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.LocationOn, null, tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(locationName, color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
+        if (!permissionState.status.isGranted) {
+            Button(onClick = { permissionState.launchPermissionRequest() }) {
+                Text("Grant Location Permission")
             }
-        }
-
-        Card(
-            modifier = Modifier
-                .fillMaxSize()
-                .weight(1f),
-            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-        ) {
-            Column(
-                modifier = Modifier
-                    .padding(24.dp)
-                    .verticalScroll(rememberScrollState())
+        } else if (isLoading) {
+            CircularProgressIndicator(color = Color.White)
+            Spacer(Modifier.height(16.dp))
+            Text("Fetching Today's Forecast...", color = Color.White)
+        } else if (errorMsg != null) {
+            Text(errorMsg!!, color = Color.White, modifier = Modifier.padding(16.dp))
+            Button(onClick = { fetchWeather() }) { Text("Retry") }
+        } else {
+            Card(
+                modifier = Modifier.padding(24.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.9f))
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier.padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("Predictive Insights", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    IconButton(onClick = { fetchWeatherForCurrentLocation() }) {
-                        Icon(Icons.Default.Refresh, "Refresh", tint = PrimaryGreen)
+                    Text("Today's Weather", fontSize = 18.sp, color = Color.Gray)
+                    Spacer(Modifier.height(8.dp))
+                    Text("${temperature ?: "--"}°C", fontSize = 48.sp, fontWeight = FontWeight.Bold)
+                    
+                    val (condition, task) = when (weatherCode) {
+                        0 -> "Sunny" to "Ideal for solar drying crops or tilling the land."
+                        1, 2, 3 -> "Partly Cloudy" to "Good for weeding or applying top-dress fertilizer."
+                        45, 48 -> "Foggy" to "Visibility is low. Focus on indoor tool maintenance."
+                        51, 53, 55, 61, 63, 65, 80, 81, 82 -> "Rainy" to "Do not spray pesticides. Great time for transplanting seedlings."
+                        71, 73, 75, 77, 85, 86 -> "Snowy" to "Protect sensitive crops from the cold."
+                        95, 96, 99 -> "Thunderstorm" to "Stay safe indoors. Avoid using metal farm tools."
+                        else -> "Unknown" to "Observe the sky before starting any major farm work."
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+                    Text(condition, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = PrimaryGreenDark)
+                    Spacer(Modifier.height(24.dp))
+                    Divider()
+                    Spacer(Modifier.height(24.dp))
+                    Text("Recommended Task:", fontWeight = FontWeight.Bold, color = Color.Black)
+                    Text(task, textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = Color.DarkGray)
+                    
+                    Spacer(Modifier.height(32.dp))
+                    Button(onClick = { fetchWeather() }, colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreenMid)) {
+                        Text("Refresh")
                     }
                 }
-
-                Spacer(Modifier.height(16.dp))
-
-                if (isLoading) {
-                    Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = PrimaryGreen)
-                    }
-                } else {
-                    weatherData?.let { data ->
-                        MarkdownText(text = data, color = MaterialTheme.colorScheme.onSurface)
-                    }
-                }
-
-                Spacer(Modifier.height(24.dp))
-                
-                // Tips Section
-                Text("Why follow weather advice?", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = PrimaryGreenDark)
-                Spacer(Modifier.height(8.dp))
-                WeatherTip("💧 Save Water", "Irrigate only when needed based on rain patterns.")
-                WeatherTip("🧪 Spraying", "Avoid pesticide spray during windy or rainy days.")
-                WeatherTip("🚜 Labour", "Plan weeding and tilling when the soil is at the right moisture.")
             }
         }
-    }
-}
-
-@Composable
-fun WeatherTip(title: String, desc: String) {
-    Column(modifier = Modifier.padding(vertical = 8.dp)) {
-        Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-        Text(desc, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
