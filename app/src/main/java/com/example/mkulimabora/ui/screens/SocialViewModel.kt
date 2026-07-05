@@ -1,41 +1,39 @@
 package com.example.mkulimabora.ui.screens
 
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.mkulimabora.data.*
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 class CommunityViewModel : ViewModel() {
-    private val _posts = MutableStateFlow<List<CommunityPost>>(emptyList())
-    val posts: StateFlow<List<CommunityPost>> = _posts
-
-    private val _isRefreshing = MutableStateFlow(false)
-    val isRefreshing: StateFlow<Boolean> = _isRefreshing
-
-    private val _currentUserId = MutableStateFlow<String?>(null)
-    val currentUserId: StateFlow<String?> = _currentUserId
+    
+    private val _uiState = MutableStateFlow(CommunityUiState())
+    val uiState: StateFlow<CommunityUiState> = _uiState
 
     init {
-        _currentUserId.value = CommunityService.getCurrentUserId()
+        _uiState.update { it.copy(currentUserId = CommunityService.getCurrentUserId()) }
         observePosts()
+        observeNotifications()
     }
 
     private fun observePosts() {
         viewModelScope.launch {
-            CommunityService.getPostsFlow().collectLatest {
-                _posts.value = it
-                _isRefreshing.value = false
+            _uiState.update { it.copy(isLoading = true) }
+            CommunityService.getPostsFlow().collectLatest { posts ->
+                _uiState.update { it.copy(posts = posts, isLoading = false, error = null) }
             }
         }
     }
 
-    fun onRefresh() {
-        _isRefreshing.value = true
-        observePosts()
+    private fun observeNotifications() {
+        viewModelScope.launch {
+            CommunityService.getNotificationsFlow().collectLatest { notifs ->
+                _uiState.update { it.copy(notificationsCount = notifs.count { !it.isRead }) }
+            }
+        }
     }
 
     fun onLikePost(postId: String) {
@@ -44,10 +42,28 @@ class CommunityViewModel : ViewModel() {
         }
     }
 
+    fun onDeletePost(postId: String) {
+        viewModelScope.launch {
+            CommunityService.deletePost(postId)
+        }
+    }
+
     fun onCreatePost(caption: String, imageUri: Uri?, onComplete: () -> Unit) {
         viewModelScope.launch {
-            CommunityService.createPost(caption, imageUri)
-            onComplete()
+            _uiState.update { it.copy(isPosting = true) }
+            val result = CommunityService.createPost(caption, imageUri)
+            _uiState.update { it.copy(isPosting = false) }
+            if (result.isSuccess) onComplete()
+            else _uiState.update { it.copy(error = result.exceptionOrNull()?.message) }
         }
     }
 }
+
+data class CommunityUiState(
+    val posts: List<CommunityPost> = emptyList(),
+    val isLoading: Boolean = false,
+    val isPosting: Boolean = false,
+    val currentUserId: String? = null,
+    val error: String? = null,
+    val notificationsCount: Int = 0
+)
